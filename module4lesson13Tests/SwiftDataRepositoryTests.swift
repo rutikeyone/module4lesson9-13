@@ -40,7 +40,7 @@ struct SwiftDataRepositoryTests {
         let note = makeNote(title: "ByeBye World")
         
         try await repository.save(note)
-        try await repository.delete(note.id)
+        try await repository.delete([note.id])
         
         #expect(try await repository.fetchAll().isEmpty)
     }

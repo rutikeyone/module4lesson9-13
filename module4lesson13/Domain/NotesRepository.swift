@@ -10,6 +10,6 @@ import Foundation
 protocol NotesRepository: Sendable {
     func fetchAll() async throws -> [Note]
     func save(_ note: Note) async throws
-    func delete(_ id: UUID) async throws
+    func delete(_ ids: [UUID]) async throws
     func watchNotes() -> AsyncThrowingStream<[Note], Error>
 }

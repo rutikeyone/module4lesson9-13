@@ -80,9 +80,9 @@ final class NotesListViewModel {
     
     func deleteNotes(_ targets: [Note]) async {
         do {
-            for note in targets {
-                try await repository.delete(note.id)
-            }
+            let ids = targets.map(\.id)
+            
+            try await repository.delete(ids)
         }
         catch is CancellationError {}
         catch {

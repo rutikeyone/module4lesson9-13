@@ -44,13 +44,15 @@ final class MockNotesRepository: NotesRepository {
             notes.append(note)
         }
     }
-    
-    func delete(_ id: UUID) async throws {
+   
+    func delete(_ ids: [UUID]) async throws {
         if shouldFail {
             throw MockRepositoryError.simulatedFailure
         }
         
-        notes.removeAll(where: { $0.id == id })
+        notes.removeAll { note in
+            ids.contains(note.id)
+        }
     }
     
     func watchNotes() -> AsyncThrowingStream<[Note], any Error> {

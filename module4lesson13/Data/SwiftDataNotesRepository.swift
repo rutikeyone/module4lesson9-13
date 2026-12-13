@@ -49,15 +49,17 @@ final class SwiftDataNotesRepository: NotesRepository {
             try modelContext.save()
         }
     }
-    
-    func delete(_ id: UUID) async throws {
+  
+    func delete(_ ids: [UUID]) async throws {
         let modelContext = ModelContext(modelContainer)
         
         let descriptor = FetchDescriptor<NoteEntity>(
-            predicate: #Predicate<NoteEntity> { $0.id == id }
+            predicate: #Predicate<NoteEntity> { ids.contains($0.id) }
         )
         
-        try modelContext.fetch(descriptor).forEach(modelContext.delete)
+        for entity in try modelContext.fetch(descriptor) {
+            modelContext.delete(entity)
+        }
         
         if modelContext.hasChanges {
             try modelContext.save()
