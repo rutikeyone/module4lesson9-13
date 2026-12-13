@@ -10,36 +10,36 @@ import Dependencies
 
 struct NotesListView: View {
     @State private var viewModel = NotesListViewModel()
-    @Environment(AppRouter.self) var router
+    @Environment(AppRouter.self) private var router
     
     var body: some View {
-            content
-                .navigationTitle(.notesListTitle)
-                .toolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            router.push(.noteEditor())
-                        } label: {
-                            Image(systemName: "plus")
-                        }
+        content
+            .navigationTitle(.notesListTitle)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        router.push(.noteEditor())
+                    } label: {
+                        Label(.notesListAdd, systemImage: "plus")
                     }
                 }
-                .task(id: viewModel.attempt) {
-                    await viewModel.observeNotes()
-                }
-                .alert(
-                    .notesListDeleteErrorTitle,
-                    isPresented: Binding(
-                        get: { viewModel.deleteError != nil },
-                        set: { if !$0 { viewModel.dismissDeletionError() } }
-                    ),
-                    presenting: viewModel.deleteError
-                ) { _ in
-                    
-                } message: { error in
-                    Text(error.localizedDescription)
-                }
-        }
+            }
+            .task(id: viewModel.attempt) {
+                await viewModel.observeNotes()
+            }
+            .alert(
+                .notesListDeleteErrorTitle,
+                isPresented: Binding(
+                    get: { viewModel.deleteError != nil },
+                    set: { if !$0 { viewModel.dismissDeletionError() } }
+                ),
+                presenting: viewModel.deleteError
+            ) { _ in
+                
+            } message: { error in
+                Text(error.localizedDescription)
+            }
+    }
     
     @ViewBuilder
     private var content: some View {
