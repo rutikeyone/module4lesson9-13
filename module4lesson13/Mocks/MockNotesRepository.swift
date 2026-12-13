@@ -24,6 +24,10 @@ final class MockNotesRepository: NotesRepository {
         Note(id: UUID(), title: "Третья заметка", createdAt: Date(), updatedAt: nil)
     ]
     
+    private var sortedNotes: [Note] {
+        notes.sorted { $0.createdAt > $1.createdAt }
+    }
+    
     private var continuations: [UUID: AsyncThrowingStream<[Note], Error>.Continuation] = [:]
     
     func fetchAll() async throws -> [Note] {
@@ -32,7 +36,7 @@ final class MockNotesRepository: NotesRepository {
         }
         
         try await Task.sleep(for: .milliseconds(300))
-        return notes
+        return sortedNotes
     }
     
     func save(_ note: Note) async throws {
@@ -78,13 +82,13 @@ final class MockNotesRepository: NotesRepository {
             }
         }
         
-        continuation.yield(notes)
+        continuation.yield(sortedNotes)
         return stream
     }
     
     private func notifySubscribers() {
         for continuation in continuations.values {
-            continuation.yield(notes)
+            continuation.yield(sortedNotes)
         }
     }
 }
