@@ -12,17 +12,24 @@ enum MockRepositoryError : Error {
 }
 
 final class MockNotesRepository: NotesRepository {
-    var shouldFail: Bool
+    private(set) var notes: [Note]
     
-    init(shouldFail: Bool) {
-        self.shouldFail = shouldFail
+    let failsOnLoad: Bool
+    let failsOnDelete: Bool
+    let failsOnSave: Bool
+    
+    init(
+        notes: [Note]? = nil,
+        failsOnLoad: Bool = false,
+        failsOnDelete: Bool = false,
+        failsOnSave: Bool = false
+    ) {
+        self.notes = notes ?? Note.samples
+        
+        self.failsOnLoad = failsOnLoad
+        self.failsOnDelete = failsOnDelete
+        self.failsOnSave = failsOnSave
     }
-    
-    private var notes: [Note] = [
-        Note(id: UUID(), title: "Первая заметка", createdAt: Date(), updatedAt: nil),
-        Note(id: UUID(), title: "Вторая заметка", createdAt: Date(), updatedAt: nil),
-        Note(id: UUID(), title: "Третья заметка", createdAt: Date(), updatedAt: nil)
-    ]
     
     private var sortedNotes: [Note] {
         notes.sorted { $0.createdAt > $1.createdAt }
@@ -31,7 +38,7 @@ final class MockNotesRepository: NotesRepository {
     private var continuations: [UUID: AsyncThrowingStream<[Note], Error>.Continuation] = [:]
     
     func fetchAll() async throws -> [Note] {
-        if shouldFail {
+        if failsOnLoad {
             throw MockRepositoryError.simulatedFailure
         }
         
@@ -40,7 +47,7 @@ final class MockNotesRepository: NotesRepository {
     }
     
     func save(_ note: Note) async throws {
-        if shouldFail {
+        if failsOnSave {
             throw MockRepositoryError.simulatedFailure
         }
         
@@ -54,7 +61,7 @@ final class MockNotesRepository: NotesRepository {
     }
    
     func delete(_ ids: [UUID]) async throws {
-        if shouldFail {
+        if failsOnDelete {
             throw MockRepositoryError.simulatedFailure
         }
         
@@ -68,7 +75,7 @@ final class MockNotesRepository: NotesRepository {
     func watchNotes() -> AsyncThrowingStream<[Note], any Error> {
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: [Note].self)
     
-        if shouldFail {
+        if failsOnLoad {
             continuation.finish(throwing: MockRepositoryError.simulatedFailure)
             return stream
         }

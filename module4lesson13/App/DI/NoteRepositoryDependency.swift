@@ -22,7 +22,7 @@ enum NotesRepositoryKey: TestDependencyKey {
     }
     
     static var previewValue: any NotesRepository {
-        return MockNotesRepository(shouldFail: false)
+        return MockNotesRepository()
     }
     
     static var testValue: any NotesRepository {

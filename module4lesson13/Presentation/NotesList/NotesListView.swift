@@ -81,7 +81,7 @@ struct NotesListView: View {
 }
 
 #Preview("Ошибка", traits: .navigation, .dependencies {
-    $0.notesRepository = MockNotesRepository(shouldFail: true)
+    $0.notesRepository = MockNotesRepository(failsOnLoad: true)
 }) {
     NotesListView()
 }
