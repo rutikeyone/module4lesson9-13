@@ -73,8 +73,7 @@ final class NotesListViewModel {
   
     func delete(at offsets: IndexSet) async {
         guard case .loaded(let notes) = state else { return }
-        let targets = offsets.map { notes[$0] }
-        let ids = targets.map(\.id)
+        let ids = offsets.map { notes[$0].id }
         
         await deleteNotes(ids)
     }

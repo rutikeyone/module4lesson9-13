@@ -24,6 +24,8 @@ final class MockNotesRepository: NotesRepository {
         Note(id: UUID(), title: "Третья заметка", createdAt: Date(), updatedAt: nil)
     ]
     
+    private var continuations: [UUID: AsyncThrowingStream<[Note], Error>.Continuation] = [:]
+    
     func fetchAll() async throws -> [Note] {
         if shouldFail {
             throw MockRepositoryError.simulatedFailure
@@ -43,6 +45,8 @@ final class MockNotesRepository: NotesRepository {
         } else {
             notes.append(note)
         }
+        
+        notifySubscribers()
     }
    
     func delete(_ ids: [UUID]) async throws {
@@ -53,17 +57,34 @@ final class MockNotesRepository: NotesRepository {
         notes.removeAll { note in
             ids.contains(note.id)
         }
+        
+        notifySubscribers()
     }
     
     func watchNotes() -> AsyncThrowingStream<[Note], any Error> {
-        AsyncThrowingStream { continuation in
-            if shouldFail {
-                continuation.finish(throwing: MockRepositoryError.simulatedFailure)
-                return
+        let (stream, continuation) = AsyncThrowingStream.makeStream(of: [Note].self)
+    
+        if shouldFail {
+            continuation.finish(throwing: MockRepositoryError.simulatedFailure)
+            return stream
+        }
+        
+        let id = UUID()
+        
+        continuations[id] = continuation
+        continuation.onTermination = { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.continuations[id] = nil
             }
-            
+        }
+        
+        continuation.yield(notes)
+        return stream
+    }
+    
+    private func notifySubscribers() {
+        for continuation in continuations.values {
             continuation.yield(notes)
-            continuation.finish()
         }
     }
 }
