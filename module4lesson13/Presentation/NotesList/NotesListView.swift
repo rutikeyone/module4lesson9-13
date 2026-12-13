@@ -58,7 +58,7 @@ struct NotesListView: View {
                         }
                     }
                     .onDelete { indexSet in
-                        viewModel.delete(at: indexSet)
+                        Task { await viewModel.delete(at: indexSet) }
                     }
                 }
             }

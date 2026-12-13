@@ -70,18 +70,17 @@ final class NotesListViewModel {
         state = .loading
         attempt += 1
     }
-    
-    func delete(at offsets: IndexSet) {
+  
+    func delete(at offsets: IndexSet) async {
         guard case .loaded(let notes) = state else { return }
         let targets = offsets.map { notes[$0] }
+        let ids = targets.map(\.id)
         
-        Task { await deleteNotes(targets) }
+        await deleteNotes(ids)
     }
     
-    func deleteNotes(_ targets: [Note]) async {
+    private func deleteNotes(_ ids: [UUID]) async {
         do {
-            let ids = targets.map(\.id)
-            
             try await repository.delete(ids)
         }
         catch is CancellationError {}
