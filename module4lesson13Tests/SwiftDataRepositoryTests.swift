@@ -109,4 +109,51 @@ struct SwiftDataRepositoryTests {
         
         #expect(notes.map(\.id) == [newestID, middleID, oldestID])
     }
+    
+    @Test func deletingSeveralNotesKeepsTheRest() async throws {
+        let repository = try await makeRepository()
+        
+        let first = makeNote(title: "Первый")
+        let second = makeNote(title: "Второй")
+        let kept = makeNote(title: "Остается")
+
+        for note in [first, second, kept] {
+            try await repository.save(note)
+        }
+        
+        try await repository.delete([first.id, second.id])
+        
+        let notes = try await repository.fetchAll()
+        
+        #expect(notes.map(\.id) == [kept.id])
+    }
+    
+    @Test func deletingWithUnknownIdRemovesExistingNotes() async throws {
+        let repository = try await makeRepository()
+        
+        let existing = makeNote(title: "Есть в базе")
+        let kept = makeNote(title: "Остается")
+        
+        try await repository.save(existing)
+        try await repository.save(kept)
+        
+        try await repository.delete([existing.id, UUID()])
+        
+        let notes = try await repository.fetchAll()
+        
+        #expect(notes.map(\.id) == [kept.id])
+    }
+    
+    @Test func deletingEmptyListChangesNothing() async throws {
+        let repository = try await makeRepository()
+        
+        let note = makeNote(title: "Не трогать")
+        try await repository.save(note)
+        
+        try await repository.delete([])
+        
+        let notes = try await repository.fetchAll()
+        
+        #expect(notes.map(\.id) == [note.id])
+    }
 }
