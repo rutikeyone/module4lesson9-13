@@ -23,7 +23,8 @@ struct RootView: View {
     @ViewBuilder
     private func destinationView(for route: AppRoute) -> some View {
         switch route {
-        case .noteEditor(let noteId): NoteEditorView(noteId)
+        case .createNote: NoteEditorView(noteId: nil)
+        case .editNote(let id): NoteEditorView(noteId: id)
         }
     }
 }

@@ -8,7 +8,8 @@
 import Foundation
 
 enum AppRoute: Hashable {
-    case noteEditor(noteId: UUID? = nil)
+    case createNote
+    case editNote(id: UUID)
 }
 
 @Observable

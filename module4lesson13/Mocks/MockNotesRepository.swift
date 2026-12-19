@@ -35,7 +35,7 @@ final class MockNotesRepository: NotesRepository {
         notes.sorted { $0.createdAt > $1.createdAt }
     }
     
-    private var continuations: [UUID: AsyncThrowingStream<[Note], Error>.Continuation] = [:]
+    private var subscribers: [UUID: ([Note]) -> Void] = [:]
     
     func fetchAll() async throws -> [Note] {
         if failsOnLoad {
@@ -82,10 +82,12 @@ final class MockNotesRepository: NotesRepository {
         
         let id = UUID()
         
-        continuations[id] = continuation
+        subscribers[id] = { notes in
+            continuation.yield(notes)
+        }
         continuation.onTermination = { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.continuations[id] = nil
+                self?.subscribers[id] = nil
             }
         }
         
@@ -93,9 +95,66 @@ final class MockNotesRepository: NotesRepository {
         return stream
     }
     
+    func watchNote(_ noteId: UUID) -> AsyncThrowingStream<Note?, any Error> {
+        let (stream, continuation) = AsyncThrowingStream.makeStream(of: Note?.self)
+        
+        if failsOnLoad {
+            continuation.finish(throwing: MockRepositoryError.simulatedFailure)
+            return stream
+        }
+        
+        let id = UUID()
+     
+        guard let initial = findNote(noteId) else {
+            continuation.yield(nil)
+            continuation.finish()
+            return stream
+        }
+        
+        continuation.yield(initial)
+        
+        var lastNote = initial
+        
+        subscribers[id] = { [weak self] _ in
+            guard let self else { return }
+            
+            let note = findNote(noteId)
+            
+            guard note != lastNote else { return }
+            
+            if let note {
+                lastNote = note
+                continuation.yield(note)
+            } else {
+                continuation.yield(nil)
+                continuation.finish()
+            }
+        }
+        
+        continuation.onTermination = { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.subscribers[id] = nil
+            }
+        }
+        
+        return stream
+    }
+    
+    func fetchNote(_ id: UUID) throws -> Note? {
+        if failsOnLoad {
+            throw MockRepositoryError.simulatedFailure
+        }
+        
+        return findNote(id)
+    }
+    
+    private func findNote(_ id: UUID) -> Note? {
+        notes.first(where: { $0.id == id })
+    }
+    
     private func notifySubscribers() {
-        for continuation in continuations.values {
-            continuation.yield(sortedNotes)
+        for notify in subscribers.values {
+            notify(sortedNotes)
         }
     }
 }

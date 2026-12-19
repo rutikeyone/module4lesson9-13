@@ -5,7 +5,6 @@
 //  Created by Andrew on 04.12.2026.
 //
 
-import CoreData
 import Foundation
 import SwiftData
 
@@ -26,6 +25,10 @@ final class SwiftDataNotesRepository: NotesRepository {
         return try modelContext.fetch(descriptor).map { note in
             NoteMapper.toDomain(note)
         }
+    }
+    
+    func fetchNote(_ id: UUID) async throws -> Note? {
+        try findNote(id)?.note
     }
     
     func save(_ note: Note) async throws {
@@ -76,6 +79,67 @@ final class SwiftDataNotesRepository: NotesRepository {
                 producer.cancel()
             }
         }
+    }
+    
+    func watchNote(_ id: UUID) -> AsyncThrowingStream<Note?, any Error> {
+        return AsyncThrowingStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let producer = Task  {
+                do {
+                    let notifications = NotificationCenter.default.notifications(named: ModelContext.didSave)
+                    
+                    guard let initial = try self.findNote(id) else {
+                        continuation.yield(nil)
+                        continuation.finish()
+                        return
+                    }
+                    let (note, persistentID) = initial
+                    
+                    continuation.yield(note)
+                    
+                    for await notification in notifications {
+                        guard isOwnContext(notification.object) else { continue }
+                        
+                        let info = notification.userInfo ?? [:]
+                        let deleted = info[ModelContext.NotificationKey.deletedIdentifiers.rawValue] as? [PersistentIdentifier] ?? []
+                        let updated = info[ModelContext.NotificationKey.updatedIdentifiers.rawValue] as? [PersistentIdentifier] ?? []
+                        
+                        if deleted.contains(persistentID) {
+                            continuation.yield(nil)
+                            continuation.finish()
+                            return
+                        }
+                        
+                        if updated.contains(persistentID) {
+                            continuation.yield(try await fetchNote(id))
+                        }
+                    }
+                    
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            
+            continuation.onTermination = { @Sendable _ in
+                producer.cancel()
+            }
+        }
+    }
+    
+    private func findNote(_ id: UUID) throws -> (note: Note, persistentID: PersistentIdentifier)? {
+        let modelContext = ModelContext(modelContainer)
+        
+        var descriptor = FetchDescriptor<NoteEntity>(
+            predicate: #Predicate<NoteEntity> { $0.id == id }
+        )
+        
+        descriptor.fetchLimit = 1
+
+        guard let entity = try modelContext.fetch(descriptor).first else {
+            return nil
+        }
+        
+        return (NoteMapper.toDomain(entity), entity.persistentModelID)
     }
     
     private func processRun(into continuation: AsyncThrowingStream<[Note], any Error>.Continuation) async {

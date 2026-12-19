@@ -12,8 +12,60 @@
         }
       }
     },
-    "Hello World" : {
-
+    "noteEditor.deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заметка удалена"
+          }
+        }
+      }
+    },
+    "noteEditor.loadError.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить заметку"
+          }
+        }
+      }
+    },
+    "noteEditor.save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить"
+          }
+        }
+      }
+    },
+    "noteEditor.saveError.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить заметку"
+          }
+        }
+      }
+    },
+    "noteEditor.titlePlaceholder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заголовок"
+          }
+        }
+      }
     },
     "notesList.add" : {
       "extractionState" : "manual",

@@ -10,7 +10,7 @@ import Dependencies
 
 struct NotesListView: View {
     @State private var viewModel = NotesListViewModel()
-    @Environment(AppRouter.self) private var router
+    @Environment(AppRouter.self) private var router: AppRouter
     
     var body: some View {
         content
@@ -18,7 +18,7 @@ struct NotesListView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        router.push(.noteEditor())
+                        router.push(.createNote)
                     } label: {
                         Label(.notesListAdd, systemImage: "plus")
                     }
@@ -53,7 +53,7 @@ struct NotesListView: View {
             } else {
                 List {
                     ForEach(notes) { note in
-                        NavigationLink(value: AppRoute.noteEditor(noteId: note.id)) {
+                        NavigationLink(value: AppRoute.editNote(id: note.id)) {
                             Text(note.title)
                         }
                     }
